@@ -1,0 +1,17 @@
+modules = ["nodejs-20"]
+run = "npm run dev"
+entrypoint = "src/App.tsx"
+
+[nix]
+channel = "stable-24_05"
+
+# Vite dev server (5173) -> Replit webview (80)
+[[ports]]
+localPort = 5173
+externalPort = 80
+
+# One-click "Deploy" publishes the built static ad page
+[deployment]
+deploymentTarget = "static"
+publicDir = "dist"
+build = ["sh", "-c", "npm install && npm run build"]
