@@ -476,31 +476,9 @@ body {
   opacity: 0.85;
 }
 
-/* ---------- customize link + sheet ---------- */
-/* Plain, unobtrusive text entry point in the header (replaces the old green
-   FAB, which isn't part of the real Shopify home screen). Hides for clean
-   screenshots — sits on the white header so it never overlaps card content. */
-.customize-link {
-  flex: 0 0 auto;
-  background: transparent;
-  border: none;
-  color: var(--faint);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  cursor: pointer;
-  opacity: 0.75;
-  transition: opacity 0.15s, color 0.15s, background 0.15s;
-}
-.customize-link:hover {
-  opacity: 1;
-  color: var(--muted);
-  background: var(--seg-track);
-}
-
+/* ---------- settings sheet ---------- */
+/* The customize sheet is opened from the "More" (3-dots) bottom-nav item,
+   which is an authentic part of the Shopify home screen. */
 .sheet-overlay {
   position: absolute;
   inset: 0;
@@ -639,73 +617,10 @@ body {
   padding: 4px;
 }
 
-.hide-controls-btn {
-  width: 100%;
-  margin-top: 10px;
-  padding: 12px;
-  font-size: 13.5px;
-  font-weight: 600;
-  font-family: inherit;
-  border-radius: 11px;
-  border: 1px dashed var(--card-border);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-/* near-invisible hotspot to bring the button back after hiding */
-.restore-hotspot {
-  position: absolute;
-  right: 6px;
-  bottom: 80px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  z-index: 60;
-}
-.restore-hotspot::after {
-  content: "";
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text);
-  opacity: 0.08;
-  transition: opacity 0.15s;
-}
-.restore-hotspot:hover::after {
-  opacity: 0.5;
-}
-
-.hint-toast {
-  position: absolute;
-  bottom: 92px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(20, 20, 22, 0.9);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 500;
-  padding: 9px 15px;
-  border-radius: 999px;
-  white-space: nowrap;
-  z-index: 80;
-  animation: fade 0.2s ease;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-}
-.hint-toast b {
-  font-weight: 800;
-}
-
 /* ---------- Shopify sale heads-up notification ---------- */
 .push {
   position: absolute;
-  top: 10px;
+  top: 52px; /* clear the 44px status bar + notch so the whole card is visible */
   left: 9px;
   right: 9px;
   z-index: 90;

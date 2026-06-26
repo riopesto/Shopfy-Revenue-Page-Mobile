@@ -70,6 +70,12 @@ const PERIODS: { key: Period; label: string }[] = [
   { key: "month", label: "This month" },
 ];
 
+// Single source of truth for the sale-notification copy. Used by BOTH the
+// in-app heads-up banner and the real Android push, so they can never drift.
+const SALE_TITLE = "Cha-ching! You made a sale 💰";
+const saleBody = (orderNo: string, amount: number, currency: string) =>
+  `Order ${orderNo} · ${formatMoney(amount, currency)}`;
+
 const STORAGE_KEY = "shopify-rev-mobile.v1";
 
 function loadSettings(): Settings {
@@ -185,8 +191,6 @@ export default function App() {
   const [s, setS] = useState<Settings>(loadSettings);
   const [sheet, setSheet] = useState(false);
   const [tab, setTab] = useState(0);
-  const [controlsHidden, setControlsHidden] = useState(false);
-  const [hint, setHint] = useState(false);
   const [notif, setNotif] = useState<Sale | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -237,11 +241,8 @@ export default function App() {
       }));
     }
 
-    // real Android notification (no-op on web)
-    fireNativeSale(
-      "Cha-ching! You made a sale 💰",
-      `${s.storeName} · Order ${orderNo} · ${formatMoney(amount, s.currency)}`
-    );
+    // real Android notification (no-op on web) — same copy as the in-app banner
+    fireNativeSale(SALE_TITLE, saleBody(orderNo, amount, s.currency));
 
     if (dismissRef.current) window.clearTimeout(dismissRef.current);
     dismissRef.current = window.setTimeout(
@@ -259,24 +260,16 @@ export default function App() {
     return () => window.clearInterval(t);
   }, [s.autoSales, s.salesInterval]);
 
-  // hotkeys: "h" hide controls · "s" fire a sale (handy when screen-recording)
+  // hotkey: "s" fires a sale (handy when screen-recording the ad)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = document.activeElement?.tagName;
       if (el === "INPUT" || el === "SELECT" || el === "TEXTAREA") return;
-      if (e.key === "h" || e.key === "H") setControlsHidden((v) => !v);
       if (e.key === "s" || e.key === "S") saleRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  const hideControls = () => {
-    setSheet(false);
-    setControlsHidden(true);
-    setHint(true);
-    window.setTimeout(() => setHint(false), 3600);
-  };
 
   const total = s.totals[s.period];
   const ordersCount = s.orders[s.period];
@@ -334,9 +327,9 @@ export default function App() {
                     <span className="push-sep">·</span>
                     <span className="push-time">now</span>
                   </div>
-                  <div className="push-title">Cha-ching! You made a sale 💰</div>
+                  <div className="push-title">{SALE_TITLE}</div>
                   <div className="push-body">
-                    Order {notif.orderNo} · {formatMoney(notif.amount, s.currency)}
+                    {saleBody(notif.orderNo, notif.amount, s.currency)}
                   </div>
                 </div>
               </div>
@@ -358,12 +351,6 @@ export default function App() {
                 <ChevronDown size={17} />
               </div>
               <div className="spacer" />
-              {/* customize entry point — plain text link, not part of the real UI */}
-              {!controlsHidden && (
-                <button className="customize-link" onClick={() => setSheet(true)} aria-label="Customize">
-                  Customize
-                </button>
-              )}
               <button className="icon-btn bell-wrap" aria-label="Notifications">
                 <BellIcon />
                 <span className="bell-dot" />
@@ -430,35 +417,26 @@ export default function App() {
               </div>
             </div>
 
-            {/* bottom nav */}
+            {/* bottom nav — "More" (3 dots) opens the customize sheet */}
             <div className="nav">
-              {navItems.map((n, i) => (
-                <button
-                  key={n.label}
-                  className={`nav-item ${tab === i ? "active" : ""}`}
-                  onClick={() => setTab(i)}
-                >
-                  {n.icon(tab === i)}
-                  <span>{n.label}</span>
-                </button>
-              ))}
+              {navItems.map((n, i) => {
+                const isMore = n.label === "More";
+                const active = isMore ? sheet : tab === i && !sheet;
+                return (
+                  <button
+                    key={n.label}
+                    className={`nav-item ${active ? "active" : ""}`}
+                    onClick={() => (isMore ? setSheet(true) : setTab(i))}
+                  >
+                    {n.icon(active)}
+                    <span>{n.label}</span>
+                  </button>
+                );
+              })}
             </div>
             <div className="home-indicator">
               <i />
             </div>
-
-            {controlsHidden && (
-              <button
-                className="restore-hotspot"
-                onClick={() => setControlsHidden(false)}
-                aria-label="Show controls"
-              />
-            )}
-            {hint && (
-              <div className="hint-toast">
-                Controls hidden · press <b>H</b> or tap the corner to show
-              </div>
-            )}
 
             {/* settings sheet */}
             {sheet && (
@@ -634,9 +612,6 @@ export default function App() {
                       Done
                     </button>
                   </div>
-                  <button className="hide-controls-btn" onClick={hideControls}>
-                    Hide button for a clean screenshot
-                  </button>
 
                   <div className="sheet-actions" style={{ marginTop: 10 }}>
                     <button
