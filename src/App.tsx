@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import BarChart from "./components/BarChart";
 import { generateSeries, type Period } from "./lib/series";
 import { formatMoney, formatCount, formatDelta, CURRENCIES } from "./lib/format";
+import { fireNativeSale, initNativeNotifications } from "./lib/native";
 import {
   BellIcon,
   ChevronDown,
@@ -12,9 +13,9 @@ import {
   ProductsIcon,
   CustomersIcon,
   MoreIcon,
-  GearIcon,
   CloseIcon,
   ShuffleIcon,
+  ShopifyLogo,
 } from "./components/icons";
 
 type Theme = "light" | "dark";
@@ -29,6 +30,10 @@ type Settings = {
   conversion: number; // %
   totals: Record<Period, number>;
   orders: Record<Period, number>;
+  autoSales: boolean; // fire a sale notification on an interval
+  salesInterval: number; // seconds between auto sales
+  soundOn: boolean; // play the cha-ching
+  liveTick: boolean; // bump the dashboard totals on each sale
 };
 
 const DEFAULTS: Settings = {
@@ -41,7 +46,22 @@ const DEFAULTS: Settings = {
   conversion: 2.8,
   totals: { today: 4820.75, yesterday: 5194.3, week: 55550, month: 129530 },
   orders: { today: 96, yesterday: 103, week: 1160, month: 5150 },
+  autoSales: false,
+  salesInterval: 7,
+  soundOn: true,
+  liveTick: true,
 };
+
+type Sale = { id: number; orderNo: string; amount: number };
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+// realistic single-order amount, skewed toward smaller orders with the odd big one
+function realisticSaleAmount(): number {
+  const v = 14 + Math.pow(Math.random(), 1.9) * 300; // ~14..314
+  const endings = [0, 0, 0, 0.5, 0.95, 0.99];
+  return Math.floor(v) + endings[Math.floor(Math.random() * endings.length)];
+}
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: "today", label: "Today" },
@@ -106,12 +126,12 @@ function Sparkline({ seed, color }: { seed: number; color: string }) {
     <svg className="spark" viewBox={`0 0 ${W} ${H}`} width="100%" height="32" preserveAspectRatio="none">
       <defs>
         <linearGradient id={`g${seed}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.22" />
+          <stop offset="0%" stopColor={color} stopOpacity="0.15" />
           <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={area} fill={`url(#g${seed})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -135,7 +155,7 @@ function Tile({
       <span className={`td ${pos ? "pos" : "neg"}`}>
         {pos ? "▲" : "▼"} {formatDelta(delta).replace("-", "")}
       </span>
-      <Sparkline seed={seed} color={pos ? "#1f9d6b" : "#d72c0d"} />
+      <Sparkline seed={seed} color="var(--shopify-green)" />
     </div>
   );
 }
@@ -167,6 +187,12 @@ export default function App() {
   const [tab, setTab] = useState(0);
   const [controlsHidden, setControlsHidden] = useState(false);
   const [hint, setHint] = useState(false);
+  const [notif, setNotif] = useState<Sale | null>(null);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const dismissRef = useRef<number | undefined>(undefined);
+  const orderSeqRef = useRef<number>(1043);
+  const saleRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     try {
@@ -174,12 +200,72 @@ export default function App() {
     } catch {}
   }, [s]);
 
-  // press "h" to toggle the customize control (clean screenshots/recording)
+  // prepare native channel/permission once (no-op in the browser)
+  useEffect(() => {
+    initNativeNotifications();
+  }, []);
+
+  // play the bundled cha-ching (reused element so rapid sales don't stack)
+  const playChaChing = () => {
+    if (!s.soundOn) return;
+    try {
+      if (!audioRef.current) {
+        const a = new Audio("/cha-ching.mp3");
+        a.preload = "auto";
+        audioRef.current = a;
+      }
+      audioRef.current.currentTime = 0;
+      void audioRef.current.play();
+    } catch {}
+  };
+
+  // fire one Shopify-style sale: banner + sound + (optional) live dashboard bump + native push
+  const triggerSale = () => {
+    const amount = realisticSaleAmount();
+    orderSeqRef.current += 1;
+    const orderNo = `#${orderSeqRef.current}`;
+    const id = Date.now();
+
+    setNotif({ id, orderNo, amount });
+    playChaChing();
+
+    if (s.liveTick) {
+      setS((p) => ({
+        ...p,
+        totals: { ...p.totals, [p.period]: round2(p.totals[p.period] + amount) },
+        orders: { ...p.orders, [p.period]: p.orders[p.period] + 1 },
+      }));
+    }
+
+    // real Android notification (no-op on web)
+    fireNativeSale(
+      "Cha-ching! You made a sale 💰",
+      `${s.storeName} · Order ${orderNo} · ${formatMoney(amount, s.currency)}`
+    );
+
+    if (dismissRef.current) window.clearTimeout(dismissRef.current);
+    dismissRef.current = window.setTimeout(
+      () => setNotif((n) => (n && n.id === id ? null : n)),
+      5200
+    );
+  };
+  saleRef.current = triggerSale; // keep the interval/hotkey pointed at the latest closure
+
+  // auto sales loop
+  useEffect(() => {
+    if (!s.autoSales) return;
+    const ms = Math.max(2, s.salesInterval) * 1000;
+    const t = window.setInterval(() => saleRef.current(), ms);
+    return () => window.clearInterval(t);
+  }, [s.autoSales, s.salesInterval]);
+
+  // hotkeys: "h" hide controls · "s" fire a sale (handy when screen-recording)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = document.activeElement?.tagName;
       if (el === "INPUT" || el === "SELECT" || el === "TEXTAREA") return;
       if (e.key === "h" || e.key === "H") setControlsHidden((v) => !v);
+      if (e.key === "s" || e.key === "S") saleRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -236,6 +322,26 @@ export default function App() {
         <div className="phone">
           <div className="notch" />
           <div className="screen">
+            {/* Shopify sale heads-up notification */}
+            {notif && (
+              <div className="push" onClick={() => setNotif(null)} role="status">
+                <span className="push-ic">
+                  <ShopifyLogo size={38} />
+                </span>
+                <div className="push-main">
+                  <div className="push-head">
+                    <span className="push-app">Shopify</span>
+                    <span className="push-sep">·</span>
+                    <span className="push-time">now</span>
+                  </div>
+                  <div className="push-title">Cha-ching! You made a sale 💰</div>
+                  <div className="push-body">
+                    Order {notif.orderNo} · {formatMoney(notif.amount, s.currency)}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* status bar */}
             <div className="statusbar">
               <span className="time">9:41</span>
@@ -252,6 +358,12 @@ export default function App() {
                 <ChevronDown size={17} />
               </div>
               <div className="spacer" />
+              {/* customize entry point — plain text link, not part of the real UI */}
+              {!controlsHidden && (
+                <button className="customize-link" onClick={() => setSheet(true)} aria-label="Customize">
+                  Customize
+                </button>
+              )}
               <button className="icon-btn bell-wrap" aria-label="Notifications">
                 <BellIcon />
                 <span className="bell-dot" />
@@ -335,12 +447,6 @@ export default function App() {
               <i />
             </div>
 
-            {/* customize FAB */}
-            {!controlsHidden && (
-              <button className="fab" onClick={() => setSheet(true)} aria-label="Customize">
-                <GearIcon size={22} />
-              </button>
-            )}
             {controlsHidden && (
               <button
                 className="restore-hotspot"
@@ -455,6 +561,66 @@ export default function App() {
                         Dark
                       </button>
                     </div>
+                  </div>
+
+                  <div className="sale-divider">
+                    <span>Sale notifications</span>
+                  </div>
+
+                  <button className="trigger-sale-btn" onClick={triggerSale}>
+                    <ShopifyLogo size={22} /> Trigger a sale — cha-ching 💰
+                  </button>
+
+                  <div className="row2">
+                    <div className="field">
+                      <label>Auto sales</label>
+                      <div className="seg-toggle">
+                        <button className={s.autoSales ? "on" : ""} onClick={() => set("autoSales", true)}>
+                          On
+                        </button>
+                        <button className={!s.autoSales ? "on" : ""} onClick={() => set("autoSales", false)}>
+                          Off
+                        </button>
+                      </div>
+                    </div>
+                    <div className="field">
+                      <label>Every (seconds)</label>
+                      <input
+                        type="number"
+                        min={2}
+                        value={s.salesInterval}
+                        onChange={(e) => set("salesInterval", Math.max(2, Number(e.target.value)))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="row2">
+                    <div className="field">
+                      <label>Sound</label>
+                      <div className="seg-toggle">
+                        <button className={s.soundOn ? "on" : ""} onClick={() => set("soundOn", true)}>
+                          On
+                        </button>
+                        <button className={!s.soundOn ? "on" : ""} onClick={() => set("soundOn", false)}>
+                          Off
+                        </button>
+                      </div>
+                    </div>
+                    <div className="field">
+                      <label>Live totals</label>
+                      <div className="seg-toggle">
+                        <button className={s.liveTick ? "on" : ""} onClick={() => set("liveTick", true)}>
+                          On
+                        </button>
+                        <button className={!s.liveTick ? "on" : ""} onClick={() => set("liveTick", false)}>
+                          Off
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="sale-divider">
+                    <span>Dashboard</span>
                   </div>
 
                   <div className="sheet-actions">

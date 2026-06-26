@@ -176,3 +176,37 @@ export const ShuffleIcon = ({ size = 18, strokeWidth = 1.8 }: P) => (
     />
   </svg>
 );
+
+// Full-colour Shopify app icon: green rounded tile + white shopping bag + green "S".
+export const ShopifyLogo = ({ size = 40 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Shopify">
+    <defs>
+      <linearGradient id="shopTile" x1="24" y1="1" x2="24" y2="47" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#95BF47" />
+        <stop offset="1" stopColor="#5E8E3E" />
+      </linearGradient>
+    </defs>
+    <rect width="48" height="48" rx="11" fill="url(#shopTile)" />
+    {/* handle */}
+    <path d="M19.3 17.2 V14.4 a4.7 4.7 0 0 1 9.4 0 V17.2" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+    {/* bag body */}
+    <path d="M15.2 17.1 h17.6 l-1.28 19.9 a2.9 2.9 0 0 1 -2.9 2.7 H19.38 a2.9 2.9 0 0 1 -2.9 -2.7 Z" fill="#fff" />
+    {/* green "S" */}
+    <path
+      d="M27.2 23.7 C25.7 22.3 22.2 21.8 20.9 23.9 C19.6 26 21.9 27.3 24.1 28.1 C26.3 28.9 28.5 30.3 27.2 32.4 C25.9 34.5 22.4 34 21 32.6"
+      stroke="#5E8E3E"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  </svg>
+);
+
+// Monochrome white shopping-bag silhouette — status bar / Android small icon.
+export const ShopifyBagGlyph = ({ size = 22 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+    <path d="M9.55 8.45 V7.05 a2.45 2.45 0 0 1 4.9 0 V8.45" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    <path d="M7.55 8.4 h8.9 l-0.64 10.5 a1.5 1.5 0 0 1 -1.5 1.4 H9.69 a1.5 1.5 0 0 1 -1.5 -1.4 Z" />
+  </svg>
+);

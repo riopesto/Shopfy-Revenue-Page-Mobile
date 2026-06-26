@@ -5,6 +5,7 @@ export type Period = "today" | "yesterday" | "week" | "month";
 
 export type Series = {
   groups: number[][]; // bar values, grouped (clusters share an x label)
+  compare: number[][]; // previous-period values, same shape (ghost overlay)
   labels: string[]; // one label per group ("" to hide)
   yMax: number; // top gridline value (all bars fit under it)
   ticks: number[]; // y axis tick values incl 0
@@ -114,6 +115,13 @@ export function generateSeries(
 
   groups = normalize(groups, total);
 
+  // Previous-period comparison set: same shape, generally a bit lower so the
+  // current period reads as "up and to the right". Seeded → stable per render.
+  const cmpRand = rng(seed * 1013904223 + period.length * 31 + 7);
+  const compare = groups.map((g) =>
+    g.map((v) => v * (0.58 + cmpRand() * 0.4))
+  );
+
   let rawMax = 0;
   for (const g of groups) for (const v of g) if (v > rawMax) rawMax = v;
   const { yMax, ticks } = niceAxis(rawMax);
@@ -121,5 +129,5 @@ export function generateSeries(
   let sum = 0;
   for (const g of groups) for (const v of g) sum += v;
 
-  return { groups, labels, yMax, ticks, total: sum };
+  return { groups, compare, labels, yMax, ticks, total: sum };
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White Shopify shopping-bag silhouette. Android tints the status-bar small
+     icon, so only the alpha/shape matters. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7.55,8.4 h8.9 l-0.64,10.5 a1.5,1.5 0 0 1 -1.5,1.4 H9.69 a1.5,1.5 0 0 1 -1.5,-1.4 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M9.55,8.45 V7.05 a2.45,2.45 0 0 1 4.9,0 V8.45" />
+</vector>

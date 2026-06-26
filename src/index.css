@@ -1,6 +1,10 @@
 :root {
-  --green: #008060;
-  --green-press: #006e52;
+  /* single source of truth for the Shopify brand green */
+  --shopify-green: #008060;
+  --shopify-green-dark: #004c3f;
+  /* legacy aliases funnel into the tokens above */
+  --green: var(--shopify-green);
+  --green-press: var(--shopify-green-dark);
 }
 
 * {
@@ -96,14 +100,16 @@ body {
   display: contents;
 }
 .app[data-theme="light"] {
-  --bg: #f1f1f1;
+  --bg: #f6f6f7;
   --card: #ffffff;
   --card-border: rgba(0, 0, 0, 0.06);
   --text: #1a1a1a;
   --muted: #6b7177;
   --faint: #8c9196;
-  --bar: #4e9c8b;
-  --grid: #e7e8ea;
+  --label: #616161;
+  --bar: var(--shopify-green);
+  --compare: #8c9196;
+  --grid: #e1e3e5;
   --seg-track: #e9eaec;
   --seg-pill: #ffffff;
   --seg-pill-text: #1a1a1a;
@@ -111,15 +117,15 @@ body {
   --divider: #ededed;
   --nav-bg: #ffffff;
   --nav-border: #e4e5e7;
-  --nav-active: #1a1a1a;
-  --nav-inactive: #8b9096;
+  --nav-active: var(--shopify-green);
+  --nav-inactive: #616161;
   --statusbar: #1a1a1a;
-  --btn-bg: var(--green);
+  --btn-bg: var(--shopify-green);
   --btn-text: #ffffff;
   --btn-border: transparent;
   --header-bg: #ffffff;
   --header-border: rgba(0, 0, 0, 0.07);
-  --pos: #007f5f;
+  --pos: var(--shopify-green);
   --neg: #d72c0d;
 }
 .app[data-theme="dark"] {
@@ -129,7 +135,9 @@ body {
   --text: #ffffff;
   --muted: rgba(255, 255, 255, 0.62);
   --faint: rgba(255, 255, 255, 0.5);
+  --label: rgba(255, 255, 255, 0.6);
   --bar: #d9dcef;
+  --compare: #aeb4d6;
   --grid: rgba(255, 255, 255, 0.12);
   --seg-track: rgba(255, 255, 255, 0.09);
   --seg-pill: #5c6ac4;
@@ -196,12 +204,12 @@ body {
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #95bf47 0%, #5e8e3e 100%);
+  background: var(--shopify-green);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 15px;
   flex: 0 0 auto;
 }
@@ -283,12 +291,12 @@ body {
 .card {
   margin: 12px 16px 0;
   background: var(--card);
-  border: 1px solid var(--card-border);
-  border-radius: 15px;
+  border-radius: 12px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 .app[data-theme="dark"] .card {
   box-shadow: none;
+  border: 1px solid var(--card-border);
 }
 .sales-card {
   padding: 20px 16px 6px;
@@ -296,15 +304,15 @@ body {
 .sales-label {
   text-align: center;
   font-size: 14px;
-  font-weight: 550;
-  color: var(--muted);
+  font-weight: 500;
+  color: var(--label);
   margin: 0 0 7px;
 }
 .sales-value {
   text-align: center;
   font-size: 36px;
   line-height: 1.05;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.7px;
   color: var(--text);
   margin: 0;
@@ -316,6 +324,7 @@ body {
   color: var(--muted);
   margin: 6px 0 0;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .view-btn {
   display: block;
@@ -328,6 +337,11 @@ body {
   padding: 9px 20px;
   border-radius: 9px;
   cursor: pointer;
+  transition: background 0.15s;
+}
+.app[data-theme="light"] .view-btn:hover,
+.app[data-theme="light"] .view-btn:active {
+  background: var(--shopify-green-dark);
 }
 .chart-wrap {
   margin-top: 14px;
@@ -370,18 +384,18 @@ body {
 }
 .tile {
   background: var(--card);
-  border: 1px solid var(--card-border);
-  border-radius: 15px;
+  border-radius: 12px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   padding: 13px 14px 10px;
 }
 .app[data-theme="dark"] .tile {
   box-shadow: none;
+  border: 1px solid var(--card-border);
 }
 .tile .tl {
   font-size: 13px;
-  color: var(--muted);
-  font-weight: 550;
+  color: var(--label);
+  font-weight: 500;
   margin: 0;
 }
 .tile .tv {
@@ -389,7 +403,6 @@ body {
   font-weight: 750;
   color: var(--text);
   margin: 5px 0 0;
-  letter-spacing: -0.3px;
   font-variant-numeric: tabular-nums;
 }
 .tile .td {
@@ -399,6 +412,7 @@ body {
   font-size: 12.5px;
   font-weight: 650;
   margin-top: 3px;
+  font-variant-numeric: tabular-nums;
 }
 .tile .td.pos {
   color: var(--pos);
@@ -462,23 +476,29 @@ body {
   opacity: 0.85;
 }
 
-/* ---------- customize FAB + sheet ---------- */
-.fab {
-  position: absolute;
-  right: 14px;
-  bottom: 92px;
-  z-index: 60;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--green);
-  color: #fff;
+/* ---------- customize link + sheet ---------- */
+/* Plain, unobtrusive text entry point in the header (replaces the old green
+   FAB, which isn't part of the real Shopify home screen). Hides for clean
+   screenshots — sits on the white header so it never overlaps card content. */
+.customize-link {
+  flex: 0 0 auto;
+  background: transparent;
   border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  color: var(--faint);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  padding: 6px 8px;
+  border-radius: 8px;
   cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.15s, color 0.15s, background 0.15s;
+}
+.customize-link:hover {
+  opacity: 1;
+  color: var(--muted);
+  background: var(--seg-track);
 }
 
 .sheet-overlay {
@@ -680,4 +700,139 @@ body {
 }
 .hint-toast b {
   font-weight: 800;
+}
+
+/* ---------- Shopify sale heads-up notification ---------- */
+.push {
+  position: absolute;
+  top: 10px;
+  left: 9px;
+  right: 9px;
+  z-index: 90;
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 11px 13px 12px;
+  border-radius: 24px;
+  background: #ffffff;
+  color: #1a1a1a;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.26), 0 3px 8px rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  transform-origin: top center;
+  animation: pushIn 0.46s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes pushIn {
+  from {
+    transform: translateY(-135%) scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+.push-ic {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
+}
+.push-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 1px;
+}
+.push-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1;
+  margin-bottom: 3px;
+}
+.push-app {
+  font-weight: 700;
+  color: #5e8e3e;
+  letter-spacing: 0.2px;
+}
+.push-sep,
+.push-time {
+  color: #9298a0;
+  font-weight: 500;
+}
+.push-title {
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.25;
+  color: #1a1a1a;
+}
+.push-body {
+  font-size: 13px;
+  color: #50565d;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app[data-theme="dark"] .push {
+  background: #2a2d34;
+  color: #f3f4f6;
+  border-color: rgba(255, 255, 255, 0.06);
+}
+.app[data-theme="dark"] .push-title {
+  color: #f3f4f6;
+}
+.app[data-theme="dark"] .push-app {
+  color: #9bd47e;
+}
+.app[data-theme="dark"] .push-body {
+  color: #c7ccd3;
+}
+.app[data-theme="dark"] .push-sep,
+.app[data-theme="dark"] .push-time {
+  color: #9aa0a8;
+}
+
+/* ---------- sale controls in the sheet ---------- */
+.sale-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 14px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.sale-divider::before,
+.sale-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--divider);
+}
+.trigger-sale-btn {
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 13px;
+  font-size: 14.5px;
+  font-weight: 750;
+  font-family: inherit;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #95bf47 0%, #5e8e3e 100%);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(94, 142, 62, 0.35);
+}
+.trigger-sale-btn:active {
+  transform: translateY(1px);
 }

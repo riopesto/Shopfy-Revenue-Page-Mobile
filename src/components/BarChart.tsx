@@ -7,6 +7,7 @@ type Props = {
   barColor: string;
   gridColor: string;
   axisTextColor: string;
+  compareColor?: string;
 };
 
 // viewBox units; scales fluidly to container width via CSS.
@@ -17,22 +18,38 @@ const PAD_R = 6;
 const PAD_T = 10;
 const PAD_B = 22;
 
+// rounded TOP corners only (square base) — Shopify-style bars
+function topRoundedRect(x: number, y: number, w: number, h: number, r: number): string {
+  if (h <= 0 || w <= 0) return "";
+  const rr = Math.max(0, Math.min(r, w / 2, h));
+  return (
+    `M${x},${y + h}` +
+    `L${x},${y + rr}` +
+    `Q${x},${y} ${x + rr},${y}` +
+    `L${x + w - rr},${y}` +
+    `Q${x + w},${y} ${x + w},${y + rr}` +
+    `L${x + w},${y + h}Z`
+  );
+}
+
 export default function BarChart({
   series,
   barColor,
   gridColor,
   axisTextColor,
+  compareColor = "var(--compare)",
 }: Props) {
-  const { groups, labels, yMax, ticks } = series;
+  const { groups, compare, labels, yMax, ticks } = series;
 
   const plotW = VB_W - PAD_L - PAD_R;
   const plotH = VB_H - PAD_T - PAD_B;
   const baseY = PAD_T + plotH;
 
-  const bars = useMemo(() => {
+  const { bars, ghosts } = useMemo(() => {
     const G = groups.length || 1;
     const slotW = plotW / G;
     const out: { x: number; y: number; w: number; h: number }[] = [];
+    const cmp: { x: number; y: number; w: number; h: number }[] = [];
     groups.forEach((group, gi) => {
       const n = group.length;
       const clusterW = slotW * (n > 1 ? 0.72 : 0.66);
@@ -43,10 +60,17 @@ export default function BarChart({
         const h = yMax > 0 ? (v / yMax) * plotH : 0;
         const x = startX + bi * unit + (unit - barW) / 2;
         out.push({ x, y: baseY - h, w: barW, h });
+
+        // previous-period ghost: same slot, a touch wider so it peeks out behind
+        const cv = compare?.[gi]?.[bi] ?? 0;
+        const ch = Math.min(plotH, yMax > 0 ? (cv / yMax) * plotH : 0);
+        const cw = Math.min(unit * 0.98, barW + 5);
+        const cx = x + (barW - cw) / 2;
+        cmp.push({ x: cx, y: baseY - ch, w: cw, h: ch });
       });
     });
-    return out;
-  }, [groups, yMax, plotW, plotH, baseY]);
+    return { bars: out, ghosts: cmp };
+  }, [groups, compare, yMax, plotW, plotH, baseY]);
 
   const groupCenters = useMemo(() => {
     const G = groups.length || 1;
@@ -88,17 +112,21 @@ export default function BarChart({
         );
       })}
 
-      {/* bars */}
+      {/* previous-period comparison overlay (ghosted, behind) */}
+      {ghosts.map((b, i) =>
+        b.h > 0 ? (
+          <path
+            key={`ghost-${i}`}
+            d={topRoundedRect(b.x, b.y, b.w, b.h, 2)}
+            fill={compareColor}
+            fillOpacity={0.3}
+          />
+        ) : null
+      )}
+
+      {/* current-period bars (rounded top, square base) */}
       {bars.map((b, i) => (
-        <rect
-          key={i}
-          x={b.x}
-          y={b.y}
-          width={b.w}
-          height={Math.max(0, b.h)}
-          rx={1.2}
-          fill={barColor}
-        />
+        <path key={i} d={topRoundedRect(b.x, b.y, b.w, b.h, 2)} fill={barColor} />
       ))}
 
       {/* x labels */}
