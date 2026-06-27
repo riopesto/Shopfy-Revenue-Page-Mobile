@@ -782,3 +782,121 @@ body {
 .trigger-sale-btn:active {
   transform: translateY(1px);
 }
+
+/* ---------- sale-amount preset editor ---------- */
+.preset-editor {
+  margin-bottom: 14px;
+}
+.preset-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.preset-head > span:first-child {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.preset-hint {
+  font-size: 11px;
+  color: var(--faint);
+}
+.preset-cols {
+  display: grid;
+  grid-template-columns: 1fr 96px 34px;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.preset-cols label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.preset-row {
+  display: grid;
+  grid-template-columns: 1fr 96px 34px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.preset-amount {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.preset-cur {
+  position: absolute;
+  left: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  pointer-events: none;
+}
+.preset-amount input {
+  width: 100%;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 11px 12px 11px 26px;
+  outline: none;
+}
+.preset-items {
+  width: 100%;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 11px 12px;
+  outline: none;
+  text-align: center;
+}
+.preset-amount input:focus,
+.preset-items:focus {
+  border-color: var(--green);
+}
+.preset-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 38px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  border-radius: 10px;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0;
+}
+.preset-del:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.preset-del svg {
+  width: 15px;
+  height: 15px;
+}
+.preset-add {
+  width: 100%;
+  margin-top: 2px;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  font-family: inherit;
+  color: var(--green);
+  background: transparent;
+  border: 1px dashed var(--card-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.preset-add:active {
+  transform: translateY(1px);
+}

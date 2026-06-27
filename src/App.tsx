@@ -20,6 +20,10 @@ import {
 
 type Theme = "light" | "dark";
 
+// One configurable order preset: a dollar amount and the item count that
+// goes with it. A preset is chosen at random for each sale notification.
+type SalePreset = { amount: number; items: number };
+
 type Settings = {
   storeName: string;
   currency: string; // symbol
@@ -34,6 +38,7 @@ type Settings = {
   salesInterval: number; // seconds between auto sales
   soundOn: boolean; // play the cha-ching
   liveTick: boolean; // bump the dashboard totals on each sale
+  salePresets: SalePreset[]; // amounts (+item counts) picked at random per sale
 };
 
 const DEFAULTS: Settings = {
@@ -50,16 +55,14 @@ const DEFAULTS: Settings = {
   salesInterval: 7,
   soundOn: true,
   liveTick: true,
+  salePresets: [
+    { amount: 9.99, items: 1 },
+    { amount: 19.99, items: 2 },
+    { amount: 29.95, items: 3 },
+  ],
 };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
-
-// realistic single-order amount, skewed toward smaller orders with the odd big one
-function realisticSaleAmount(): number {
-  const v = 14 + Math.pow(Math.random(), 1.9) * 300; // ~14..314
-  const endings = [0, 0, 0, 0.5, 0.95, 0.99];
-  return Math.floor(v) + endings[Math.floor(Math.random() * endings.length)];
-}
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: "today", label: "Today" },
@@ -69,9 +72,15 @@ const PERIODS: { key: Period; label: string }[] = [
 ];
 
 // Single source of truth for the real Android push-notification copy.
-const SALE_TITLE = "Cha-ching! You made a sale 💰";
-const saleBody = (orderNo: string, amount: number, currency: string) =>
-  `Order ${orderNo} · ${formatMoney(amount, currency)}`;
+// Title shows the bracketed store name; the body carries the order line, so the
+// two together read exactly as:
+//   [Store Name] You have a new order for # items totaling $ from Online Store.
+const saleTitle = (storeName: string) => `[${storeName}]`;
+const saleBody = (items: number, amount: number, currency: string) =>
+  `You have a new order for ${items} ${items === 1 ? "item" : "items"} totaling ${formatMoney(
+    amount,
+    currency
+  )} from Online Store.`;
 
 const STORAGE_KEY = "shopify-rev-mobile.v1";
 
@@ -191,7 +200,6 @@ export default function App() {
   const [sheet, setSheet] = useState(false);
   const [tab, setTab] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const orderSeqRef = useRef<number>(1043);
   const saleRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -221,9 +229,9 @@ export default function App() {
 
   // fire one sale: sound + (optional) live dashboard bump + real native push
   const triggerSale = () => {
-    const amount = realisticSaleAmount();
-    orderSeqRef.current += 1;
-    const orderNo = `#${orderSeqRef.current}`;
+    // pick one of the user's configured presets at random
+    const presets = s.salePresets.length ? s.salePresets : DEFAULTS.salePresets;
+    const { amount, items } = presets[Math.floor(Math.random() * presets.length)];
 
     playChaChing();
 
@@ -236,7 +244,7 @@ export default function App() {
     }
 
     // real Android system notification
-    fireNativeSale(SALE_TITLE, saleBody(orderNo, amount, s.currency));
+    fireNativeSale(saleTitle(s.storeName), saleBody(items, amount, s.currency));
   };
   saleRef.current = triggerSale; // keep the interval/hotkey pointed at the latest closure
 
@@ -288,6 +296,17 @@ export default function App() {
     setS((p) => ({ ...p, totals: { ...p.totals, [p.period]: v } }));
   const setOrders = (v: number) =>
     setS((p) => ({ ...p, orders: { ...p.orders, [p.period]: v } }));
+
+  // sale-preset editor
+  const addPreset = () =>
+    setS((p) => ({ ...p, salePresets: [...p.salePresets, { amount: 0, items: 1 }] }));
+  const removePreset = (i: number) =>
+    setS((p) => ({ ...p, salePresets: p.salePresets.filter((_, idx) => idx !== i) }));
+  const updatePreset = (i: number, key: keyof SalePreset, v: number) =>
+    setS((p) => ({
+      ...p,
+      salePresets: p.salePresets.map((pr, idx) => (idx === i ? { ...pr, [key]: v } : pr)),
+    }));
 
   const navItems = [
     { icon: (a: boolean) => <HomeIcon filled={a} />, label: "Home" },
@@ -521,6 +540,54 @@ export default function App() {
                   <button className="trigger-sale-btn" onClick={triggerSale}>
                     <ShopifyLogo size={22} /> Trigger a sale — cha-ching 💰
                   </button>
+
+                  <div className="preset-editor">
+                    <div className="preset-head">
+                      <span>Order presets</span>
+                      <span className="preset-hint">picked at random per sale</span>
+                    </div>
+                    <div className="preset-cols">
+                      <label>Amount</label>
+                      <label>Items</label>
+                      <span />
+                    </div>
+                    {s.salePresets.map((pr, i) => (
+                      <div className="preset-row" key={i}>
+                        <div className="preset-amount">
+                          <span className="preset-cur">{s.currency}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={pr.amount}
+                            onChange={(e) =>
+                              updatePreset(i, "amount", Math.max(0, Number(e.target.value)))
+                            }
+                          />
+                        </div>
+                        <input
+                          className="preset-items"
+                          type="number"
+                          min={1}
+                          value={pr.items}
+                          onChange={(e) =>
+                            updatePreset(i, "items", Math.max(1, Math.round(Number(e.target.value))))
+                          }
+                        />
+                        <button
+                          className="preset-del"
+                          onClick={() => removePreset(i)}
+                          disabled={s.salePresets.length <= 1}
+                          aria-label="Remove preset"
+                        >
+                          <CloseIcon />
+                        </button>
+                      </div>
+                    ))}
+                    <button className="preset-add" onClick={addPreset}>
+                      + Add amount
+                    </button>
+                  </div>
 
                   <div className="row2">
                     <div className="field">
