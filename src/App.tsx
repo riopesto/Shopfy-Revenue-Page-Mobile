@@ -52,8 +52,6 @@ const DEFAULTS: Settings = {
   liveTick: true,
 };
 
-type Sale = { id: number; orderNo: string; amount: number };
-
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // realistic single-order amount, skewed toward smaller orders with the odd big one
@@ -70,8 +68,7 @@ const PERIODS: { key: Period; label: string }[] = [
   { key: "month", label: "This month" },
 ];
 
-// Single source of truth for the sale-notification copy. Used by BOTH the
-// in-app heads-up banner and the real Android push, so they can never drift.
+// Single source of truth for the real Android push-notification copy.
 const SALE_TITLE = "Cha-ching! You made a sale 💰";
 const saleBody = (orderNo: string, amount: number, currency: string) =>
   `Order ${orderNo} · ${formatMoney(amount, currency)}`;
@@ -193,10 +190,7 @@ export default function App() {
   const [s, setS] = useState<Settings>(loadSettings);
   const [sheet, setSheet] = useState(false);
   const [tab, setTab] = useState(0);
-  const [notif, setNotif] = useState<Sale | null>(null);
-
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const dismissRef = useRef<number | undefined>(undefined);
   const orderSeqRef = useRef<number>(1043);
   const saleRef = useRef<() => void>(() => {});
 
@@ -225,14 +219,12 @@ export default function App() {
     } catch {}
   };
 
-  // fire one Shopify-style sale: banner + sound + (optional) live dashboard bump + native push
+  // fire one sale: sound + (optional) live dashboard bump + real native push
   const triggerSale = () => {
     const amount = realisticSaleAmount();
     orderSeqRef.current += 1;
     const orderNo = `#${orderSeqRef.current}`;
-    const id = Date.now();
 
-    setNotif({ id, orderNo, amount });
     playChaChing();
 
     if (s.liveTick) {
@@ -243,14 +235,8 @@ export default function App() {
       }));
     }
 
-    // real Android notification (no-op on web) — same copy as the in-app banner
+    // real Android system notification
     fireNativeSale(SALE_TITLE, saleBody(orderNo, amount, s.currency));
-
-    if (dismissRef.current) window.clearTimeout(dismissRef.current);
-    dismissRef.current = window.setTimeout(
-      () => setNotif((n) => (n && n.id === id ? null : n)),
-      5200
-    );
   };
   saleRef.current = triggerSale; // keep the interval/hotkey pointed at the latest closure
 
@@ -317,26 +303,6 @@ export default function App() {
         <div className="phone">
           {!native && <div className="notch" />}
           <div className="screen">
-            {/* Shopify sale heads-up notification */}
-            {notif && (
-              <div className="push" onClick={() => setNotif(null)} role="status">
-                <span className="push-ic">
-                  <ShopifyLogo size={38} />
-                </span>
-                <div className="push-main">
-                  <div className="push-head">
-                    <span className="push-app">Shopify</span>
-                    <span className="push-sep">·</span>
-                    <span className="push-time">now</span>
-                  </div>
-                  <div className="push-title">{SALE_TITLE}</div>
-                  <div className="push-body">
-                    {saleBody(notif.orderNo, notif.amount, s.currency)}
-                  </div>
-                </div>
-              </div>
-            )}
-
             {/* status bar — browser preview only; real device has its own */}
             {!native && (
               <div className="statusbar">
