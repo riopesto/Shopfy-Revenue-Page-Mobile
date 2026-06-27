@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import BarChart from "./components/BarChart";
 import { generateSeries, type Period } from "./lib/series";
 import { formatMoney, formatCount, formatDelta, CURRENCIES } from "./lib/format";
-import { fireNativeSale, initNativeNotifications } from "./lib/native";
+import { fireNativeSale, initNativeNotifications, isNative } from "./lib/native";
 import {
   BellIcon,
   ChevronDown,
@@ -188,6 +188,8 @@ const StatusIcons = () => (
 );
 
 export default function App() {
+  const native = isNative(); // true on Android/iOS, false in browser
+
   const [s, setS] = useState<Settings>(loadSettings);
   const [sheet, setSheet] = useState(false);
   const [tab, setTab] = useState(0);
@@ -310,10 +312,10 @@ export default function App() {
   ];
 
   return (
-    <div className="stage">
+    <div className={`stage${native ? " native" : ""}`}>
       <div className="app" data-theme={s.theme}>
         <div className="phone">
-          <div className="notch" />
+          {!native && <div className="notch" />}
           <div className="screen">
             {/* Shopify sale heads-up notification */}
             {notif && (
@@ -335,11 +337,13 @@ export default function App() {
               </div>
             )}
 
-            {/* status bar */}
-            <div className="statusbar">
-              <span className="time">9:41</span>
-              <StatusIcons />
-            </div>
+            {/* status bar — browser preview only; real device has its own */}
+            {!native && (
+              <div className="statusbar">
+                <span className="time">9:41</span>
+                <StatusIcons />
+              </div>
+            )}
 
             {/* header */}
             <div className="header">
@@ -434,9 +438,12 @@ export default function App() {
                 );
               })}
             </div>
-            <div className="home-indicator">
-              <i />
-            </div>
+            {/* home indicator — browser preview only */}
+            {!native && (
+              <div className="home-indicator">
+                <i />
+              </div>
+            )}
 
             {/* settings sheet */}
             {sheet && (

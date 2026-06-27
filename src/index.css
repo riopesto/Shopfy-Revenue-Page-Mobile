@@ -95,6 +95,37 @@ body {
   }
 }
 
+/* ---------- native Android/iOS: shed the desktop phone-frame chrome ---------- */
+/* isNative() adds class "native" to .stage; CSS takes care of the rest.        */
+.stage.native {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  background: transparent;
+  display: block; /* don't flex-center; phone must fill viewport */
+}
+.native .phone {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
+.native .screen {
+  border-radius: 0;
+}
+/* notch, fake status bar, fake home bar → hidden; device has the real ones */
+.native .notch,
+.native .statusbar,
+.native .home-indicator {
+  display: none;
+}
+/* push banner: respect the real status-bar safe area on the device */
+.native .push {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+}
+
 /* ---------- theme tokens ---------- */
 .app {
   display: contents;
