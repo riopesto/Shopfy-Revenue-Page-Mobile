@@ -322,13 +322,17 @@ export default function App() {
         <div className="phone">
           {!native && <div className="notch" />}
           <div className="screen">
-            {/* status bar — browser preview only; real device has its own */}
-            {!native && (
-              <div className="statusbar">
-                <span className="time">9:41</span>
-                <StatusIcons />
-              </div>
-            )}
+            {/* Status-bar band: in the browser it shows a fake clock/icons; on a
+                real device it stays as empty reserved space so the phone's own
+                clock, battery and wifi sit here instead of overlapping the app. */}
+            <div className="statusbar">
+              {!native && (
+                <>
+                  <span className="time">9:41</span>
+                  <StatusIcons />
+                </>
+              )}
+            </div>
 
             {/* header */}
             <div className="header">
@@ -423,12 +427,9 @@ export default function App() {
                 );
               })}
             </div>
-            {/* home indicator — browser preview only */}
-            {!native && (
-              <div className="home-indicator">
-                <i />
-              </div>
-            )}
+            {/* Home-indicator band: fake pill in the browser; on a real device it
+                stays as empty reserved space for the phone's own home bar. */}
+            <div className="home-indicator">{!native && <i />}</div>
 
             {/* settings sheet */}
             {sheet && (

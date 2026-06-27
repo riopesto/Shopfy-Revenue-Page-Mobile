@@ -119,14 +119,16 @@ body {
 .native .notch {
   display: none;
 }
-/* Keep the status-bar + home-indicator BANDS as reserved empty space, so the
-   app sits exactly where it did before — just don't paint the fake clock,
-   battery, wifi or home pill. The real device fills those bands with its own. */
-.native .statusbar > * {
-  visibility: hidden;
+/* The status-bar + home-indicator bands render empty on native (the fake clock,
+   battery, wifi and home pill are only drawn in the browser). Keep them as
+   reserved space so the app sits exactly where it did before, and grow them to
+   match the device's real safe-area insets when those are larger than the
+   browser defaults — so the phone's own clock/battery never overlap the app. */
+.native .statusbar {
+  height: max(44px, env(safe-area-inset-top, 44px));
 }
-.native .home-indicator i {
-  visibility: hidden;
+.native .home-indicator {
+  height: max(22px, env(safe-area-inset-bottom, 22px));
 }
 /* push banner: respect the real status-bar safe area on the device */
 .native .push {
