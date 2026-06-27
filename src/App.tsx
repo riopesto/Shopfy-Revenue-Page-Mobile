@@ -2,7 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import BarChart from "./components/BarChart";
 import { generateSeries, type Period } from "./lib/series";
 import { formatMoney, formatCount, formatDelta, CURRENCIES } from "./lib/format";
-import { fireNativeSale, initNativeNotifications, isNative } from "./lib/native";
+import {
+  fireNativeSale,
+  initNativeNotifications,
+  isNative,
+  syncStatusBar,
+} from "./lib/native";
 import {
   BellIcon,
   ChevronDown,
@@ -212,6 +217,11 @@ export default function App() {
   useEffect(() => {
     initNativeNotifications();
   }, []);
+
+  // keep the device status-bar icons readable against the current theme
+  useEffect(() => {
+    syncStatusBar(s.theme);
+  }, [s.theme]);
 
   // play the bundled cha-ching (reused element so rapid sales don't stack)
   const playChaChing = () => {

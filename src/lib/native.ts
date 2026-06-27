@@ -7,6 +7,7 @@
 // white Shopify bag as the status-bar small icon.
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { StatusBar, Style } from "@capacitor/status-bar";
 
 export const CHANNEL_ID = "shopify_sales";
 // res/raw/cha_ching.mp3 — referenced WITHOUT the extension on Android.
@@ -17,6 +18,24 @@ export function isNative(): boolean {
     return Capacitor.isNativePlatform();
   } catch {
     return false;
+  }
+}
+
+// Match the Android status-bar icon colour to the app theme so the system
+// clock/battery/wifi stay visible against our reserved top band.
+// NB Capacitor's naming is inverted: Style.Light = DARK icons (for a light
+// background), Style.Dark = LIGHT icons (for a dark background).
+export async function syncStatusBar(theme: "light" | "dark"): Promise<void> {
+  if (!isNative()) return;
+  try {
+    // Keep the WebView drawn behind a transparent status bar so our spacer band
+    // shows through and the system icons render on top of it.
+    await StatusBar.setOverlaysWebView({ overlay: true });
+    await StatusBar.setStyle({
+      style: theme === "dark" ? Style.Dark : Style.Light,
+    });
+  } catch {
+    /* web / plugin unavailable — ignore */
   }
 }
 
