@@ -115,11 +115,18 @@ body {
 .native .screen {
   border-radius: 0;
 }
-/* notch, fake status bar, fake home bar → hidden; device has the real ones */
-.native .notch,
-.native .statusbar,
-.native .home-indicator {
+/* The fake notch is a black cutout — drop it entirely; the device has its own. */
+.native .notch {
   display: none;
+}
+/* Keep the status-bar + home-indicator BANDS as reserved empty space, so the
+   app sits exactly where it did before — just don't paint the fake clock,
+   battery, wifi or home pill. The real device fills those bands with its own. */
+.native .statusbar > * {
+  visibility: hidden;
+}
+.native .home-indicator i {
+  visibility: hidden;
 }
 /* push banner: respect the real status-bar safe area on the device */
 .native .push {
