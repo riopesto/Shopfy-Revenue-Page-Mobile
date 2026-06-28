@@ -1,69 +1,54 @@
-// Shopify-style number + currency formatting.
+// Robinhood-style number + currency formatting.
+//
+// The hero portfolio value, buying power and stock prices are always shown in
+// full (commas + 2 decimals) — that's the look in the real app, e.g.
+// "$12,345.67", "$2,847.00", "$187.42". `formatMoney` therefore defaults to
+// full precision; pass `compact` when you explicitly want K/M abbreviation
+// (handy for very large numbers or tight spaces).
 
-export type Currency = {
-  symbol: string;
-  code: string;
-};
+export type Currency = { symbol: string; code: string };
 
+// Symbols offered in the customize sheet's currency dropdown.
 export const CURRENCIES: Currency[] = [
   { symbol: "$", code: "USD" },
-  { symbol: "£", code: "GBP" },
   { symbol: "€", code: "EUR" },
-  { symbol: "A$", code: "AUD" },
-  { symbol: "C$", code: "CAD" },
-  { symbol: "₹", code: "INR" },
+  { symbol: "£", code: "GBP" },
+  { symbol: "¥", code: "JPY" },
 ];
 
-function withCommas(n: number, decimals: number): string {
+function withCommas(n: number, decimals = 2): string {
   return n.toLocaleString("en-US", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
 }
 
-// Strip a trailing ".00" / ".0" so compact values read like "$10K" not "$10.00K"
-// only when they're whole. Shopify keeps up to 2 sig decimals: 55.55K, 129.53K, 5K.
+// Strip a trailing ".00"/".0" so compact whole values read "$10K" not "$10.00K".
 function trimZeros(s: string): string {
-  if (s.includes(".")) {
-    s = s.replace(/0+$/, "").replace(/\.$/, "");
-  }
-  return s;
+  return s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s;
 }
 
-// Compact money the way the Shopify mobile home card does it.
-// >= 1,000,000 -> M ; >= 10,000 -> K ; otherwise full with 2 decimals + commas.
-export function formatMoney(value: number, symbol = "$"): string {
+// Money. Full precision by default; abbreviates to K/M above 10,000 when
+// `compact` is set.
+export function formatMoney(value: number, symbol = "$", compact = false): string {
   const sign = value < 0 ? "-" : "";
   const v = Math.abs(value);
 
-  if (v >= 1_000_000) {
-    return `${sign}${symbol}${trimZeros((v / 1_000_000).toFixed(2))}M`;
+  if (compact) {
+    if (v >= 1_000_000) return `${sign}${symbol}${trimZeros((v / 1_000_000).toFixed(2))}M`;
+    if (v >= 10_000) return `${sign}${symbol}${trimZeros((v / 1_000).toFixed(2))}K`;
   }
-  if (v >= 10_000) {
-    return `${sign}${symbol}${trimZeros((v / 1_000).toFixed(2))}K`;
-  }
-  return `${sign}${symbol}${withCommas(v, 2)}`;
+  return `${sign}${symbol}${withCommas(v)}`;
 }
 
-// Orders / counts: >= 1000 -> "1.16K", else integer.
-export function formatCount(value: number): string {
-  const v = Math.abs(value);
-  if (v >= 1000) {
-    return `${trimZeros((v / 1000).toFixed(2))}K`;
-  }
-  return String(Math.round(v));
+// Signed money for the change pill, e.g. "+$234.56" / "-$118.20".
+export function signedMoney(value: number, symbol = "$"): string {
+  const s = value >= 0 ? "+" : "-";
+  return `${s}${symbol}${withCommas(Math.abs(value))}`;
 }
 
-// Axis tick labels: short money (no decimals unless needed): 2K, 4K, 10k, 250
-export function formatAxis(value: number, symbol = ""): string {
-  const v = Math.abs(value);
-  if (v >= 1_000_000) return `${symbol}${trimZeros((v / 1_000_000).toFixed(1))}M`;
-  if (v >= 1000) return `${symbol}${trimZeros((v / 1000).toFixed(v % 1000 === 0 ? 0 : 1))}K`;
-  return `${symbol}${Math.round(v)}`;
-}
-
-// Percentage delta with sign, e.g. +42% / -46%
-export function formatDelta(pct: number): string {
-  const rounded = Math.round(pct);
-  return `${rounded >= 0 ? "+" : ""}${rounded}%`;
+// Signed percentage, e.g. "+1.94%" / "-0.62%".
+export function signedPct(pct: number): string {
+  const s = pct >= 0 ? "+" : "-";
+  return `${s}${Math.abs(pct).toFixed(2)}%`;
 }

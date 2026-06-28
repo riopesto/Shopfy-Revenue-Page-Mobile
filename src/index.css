@@ -1,10 +1,23 @@
+/* =========================================================================
+   Robinhood mobile home screen — hand-coded, no UI libraries.
+   This is a real full-screen phone app: no mock device frame, no fake status
+   bar / home bar. The top and bottom keep empty reserved bands so the phone's
+   own clock / battery / wifi and home indicator sit there without overlapping.
+   Dark mode is the default; light mode mirrors it.
+   ========================================================================= */
+
 :root {
-  /* single source of truth for the Shopify brand green */
-  --shopify-green: #008060;
-  --shopify-green-dark: #004c3f;
-  /* legacy aliases funnel into the tokens above */
-  --green: var(--shopify-green);
-  --green-press: var(--shopify-green-dark);
+  --green: #00c805; /* Robinhood's exact green */
+  --red: #ef4234;
+  --green-dim: rgba(0, 200, 5, 0.12);
+  --red-dim: rgba(239, 66, 52, 0.12);
+  --gold: #e8c98c;
+  /* Robinhood ships a proprietary font ("Capsule Sans"). The closest free
+     stand-in is Hanken Grotesk — a humanist grotesque with the same warm,
+     even-numeral character. Loaded from Google Fonts in index.html; Inter is
+     the fallback. */
+  --font: "Hanken Grotesk", "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, system-ui, sans-serif;
 }
 
 * {
@@ -16,896 +29,696 @@ html,
 body {
   margin: 0;
   padding: 0;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    system-ui, sans-serif;
+  height: 100%;
+  font-family: var(--font);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 body {
-  background: #0c0d10;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: #000;
 }
 
-/* ---------- desktop stage + phone frame ---------- */
+/* ---------- full-screen app ---------- */
+/* On a phone the app fills the screen edge-to-edge. On a wide desktop it is
+   centred at phone width on black — the app itself, not a phone mock-up. */
 .stage {
-  width: 100%;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 28px;
-  background: radial-gradient(120% 120% at 50% 0%, #20232b 0%, #0c0d10 60%);
-}
-
-.phone {
-  position: relative;
-  width: 390px;
-  height: 844px;
-  border-radius: 46px;
-  background: #000;
-  padding: 11px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 2px #2a2d33,
-    inset 0 0 0 2px #111;
-}
-
-.screen {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 36px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-}
-
-/* notch */
-.notch {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 124px;
-  height: 30px;
-  background: #000;
-  border-radius: 0 0 18px 18px;
-  z-index: 50;
-}
-
-@media (max-width: 460px) {
-  .stage {
-    padding: 0;
-  }
-  .phone {
-    width: 100vw;
-    height: 100dvh;
-    border-radius: 0;
-    padding: 0;
-    box-shadow: none;
-  }
-  .screen {
-    border-radius: 0;
-  }
-  .notch {
-    display: none;
-  }
-}
-
-/* ---------- native Android/iOS: shed the desktop phone-frame chrome ---------- */
-/* isNative() adds class "native" to .stage; CSS takes care of the rest.        */
-.stage.native {
   position: fixed;
   inset: 0;
-  padding: 0;
-  background: transparent;
-  display: block; /* don't flex-center; phone must fill viewport */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
 }
-.native .phone {
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0;
-  background: transparent;
-}
-.native .screen {
-  border-radius: 0;
-}
-/* The fake notch is a black cutout — drop it entirely; the device has its own. */
-.native .notch {
-  display: none;
-}
-/* The status-bar + home-indicator bands render empty on native (the fake clock,
-   battery, wifi and home pill are only drawn in the browser). Keep them as
-   reserved space so the app sits exactly where it did before, and grow them to
-   match the device's real safe-area insets when those are larger than the
-   browser defaults — so the phone's own clock/battery never overlap the app. */
-.native .statusbar {
-  height: max(44px, env(safe-area-inset-top, 44px));
-}
-.native .home-indicator {
-  height: max(22px, env(safe-area-inset-bottom, 22px));
-}
-/* push banner: respect the real status-bar safe area on the device */
-.native .push {
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
-}
-
-/* ---------- theme tokens ---------- */
 .app {
   display: contents;
 }
-.app[data-theme="light"] {
-  --bg: #f6f6f7;
-  --card: #ffffff;
-  --card-border: rgba(0, 0, 0, 0.06);
-  --text: #1a1a1a;
-  --muted: #6b7177;
-  --faint: #8c9196;
-  --label: #616161;
-  --bar: var(--shopify-green);
-  --compare: #8c9196;
-  --grid: #e1e3e5;
-  --seg-track: #e9eaec;
-  --seg-pill: #ffffff;
-  --seg-pill-text: #1a1a1a;
-  --seg-text: #6b7177;
-  --divider: #ededed;
-  --nav-bg: #ffffff;
-  --nav-border: #e4e5e7;
-  --nav-active: var(--shopify-green);
-  --nav-inactive: #616161;
-  --statusbar: #1a1a1a;
-  --btn-bg: var(--shopify-green);
-  --btn-text: #ffffff;
-  --btn-border: transparent;
-  --header-bg: #ffffff;
-  --header-border: rgba(0, 0, 0, 0.07);
-  --pos: var(--shopify-green);
-  --neg: #d72c0d;
-}
-.app[data-theme="dark"] {
-  --bg: #1e2647;
-  --card: #1e2647;
-  --card-border: rgba(255, 255, 255, 0.07);
-  --text: #ffffff;
-  --muted: rgba(255, 255, 255, 0.62);
-  --faint: rgba(255, 255, 255, 0.5);
-  --label: rgba(255, 255, 255, 0.6);
-  --bar: #d9dcef;
-  --compare: #aeb4d6;
-  --grid: rgba(255, 255, 255, 0.12);
-  --seg-track: rgba(255, 255, 255, 0.09);
-  --seg-pill: #5c6ac4;
-  --seg-pill-text: #ffffff;
-  --seg-text: rgba(255, 255, 255, 0.66);
-  --divider: rgba(255, 255, 255, 0.1);
-  --nav-bg: #18203c;
-  --nav-border: rgba(255, 255, 255, 0.08);
-  --nav-active: #ffffff;
-  --nav-inactive: rgba(255, 255, 255, 0.45);
-  --statusbar: #ffffff;
-  --btn-bg: transparent;
-  --btn-text: #ffffff;
-  --btn-border: rgba(255, 255, 255, 0.55);
-  --header-bg: #1b2240;
-  --header-border: rgba(255, 255, 255, 0.08);
-  --pos: #6fe0a8;
-  --neg: #ff7d66;
-}
-
-/* ---------- status bar ---------- */
-.statusbar {
-  height: 44px;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 26px 0 30px;
-  color: var(--statusbar);
-  background: var(--header-bg);
-  font-variant-numeric: tabular-nums;
-  z-index: 20;
-}
-.statusbar .time {
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: 0.2px;
-}
-.statusbar .right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* ---------- header ---------- */
-.header {
-  flex: 0 0 auto;
-  height: 50px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  background: var(--header-bg);
-  border-bottom: 1px solid var(--header-border);
-  z-index: 19;
-}
-.store-chip {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-}
-.store-ava {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--shopify-green);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 15px;
-  flex: 0 0 auto;
-}
-.store-name {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.header .spacer {
-  flex: 1;
-}
-.icon-btn {
-  background: transparent;
-  border: none;
-  color: var(--text);
-  padding: 6px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-.bell-wrap {
+.screen {
   position: relative;
+  width: min(100vw, 440px);
+  height: min(100dvh, 932px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
 }
-.bell-dot {
-  position: absolute;
-  top: 5px;
-  right: 6px;
-  width: 8px;
-  height: 8px;
-  background: #e0341a;
-  border-radius: 50%;
-  border: 1.5px solid var(--header-bg);
+
+/* ---------- theme tokens ---------- */
+.app[data-theme="dark"] {
+  --bg: #0b0b0e;
+  --surface: #141418;
+  --border: #1f1f26;
+  --text: #ffffff;
+  --muted: #8a8a9a;
+  --faint: #3a3a4a;
+  --logo-text: #ffffff;
+  --field-bg: #141418;
+  --press: rgba(255, 255, 255, 0.05);
+  --nav-inactive: #5b5b66;
+}
+.app[data-theme="light"] {
+  --bg: #ffffff;
+  --surface: #f3f3f5;
+  --border: #e6e6ea;
+  --text: #0a0a0a;
+  --muted: #6a6a76;
+  --faint: #c2c2cc;
+  --logo-text: #ffffff;
+  --field-bg: #f6f6f8;
+  --press: rgba(0, 0, 0, 0.04);
+  --nav-inactive: #b3b3bd;
+}
+
+/* ---------- reserved device bands (empty, no fake glyphs) ---------- */
+.rh-statusbar {
+  flex: 0 0 auto;
+  height: max(28px, env(safe-area-inset-top, 0px));
+  background: var(--bg);
+}
+.rh-home-indicator {
+  flex: 0 0 auto;
+  height: max(12px, env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
 }
 
 /* ---------- scroll body ---------- */
-.body {
+.rh-scroll {
   flex: 1 1 auto;
   overflow-y: auto;
+  scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 14px;
+  padding-bottom: 8px;
 }
-.body::-webkit-scrollbar {
+.rh-scroll::-webkit-scrollbar {
   width: 0;
+  height: 0;
 }
 
-/* ---------- segmented ---------- */
-.segmented {
+/* ---------- top icons (search + notifications) ---------- */
+.rh-topicons {
   display: flex;
-  margin: 12px 16px 0;
-  background: var(--seg-track);
-  border-radius: 11px;
-  padding: 3px;
-  gap: 2px;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px 0;
 }
-.seg {
-  flex: 1;
-  border: none;
+.rh-iconbtn {
   background: transparent;
-  color: var(--seg-text);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 8px 4px;
-  border-radius: 8px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
-}
-.seg.active {
-  background: var(--seg-pill);
-  color: var(--seg-pill-text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-
-/* ---------- card ---------- */
-.card {
-  margin: 12px 16px 0;
-  background: var(--card);
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-.app[data-theme="dark"] .card {
-  box-shadow: none;
-  border: 1px solid var(--card-border);
-}
-.sales-card {
-  padding: 20px 16px 6px;
-}
-.sales-label {
-  text-align: center;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--label);
-  margin: 0 0 7px;
-}
-.sales-value {
-  text-align: center;
-  font-size: 36px;
-  line-height: 1.05;
-  font-weight: 700;
-  letter-spacing: -0.7px;
+  border: none;
   color: var(--text);
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-.sales-sub {
-  text-align: center;
-  font-size: 14px;
-  color: var(--muted);
-  margin: 6px 0 0;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.view-btn {
-  display: block;
-  margin: 15px auto 4px;
-  background: var(--btn-bg);
-  color: var(--btn-text);
-  border: 1px solid var(--btn-border);
-  font-size: 14px;
-  font-weight: 600;
-  padding: 9px 20px;
-  border-radius: 9px;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.app[data-theme="light"] .view-btn:hover,
-.app[data-theme="light"] .view-btn:active {
-  background: var(--shopify-green-dark);
-}
-.chart-wrap {
-  margin-top: 14px;
-  padding: 0 2px;
-}
-.fulfill {
+  padding: 4px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  padding: 14px 4px 8px;
-  border-top: 1px solid var(--divider);
   cursor: pointer;
 }
-.fulfill .fi {
-  color: var(--text);
-  display: flex;
+.rh-iconbtn:active {
+  opacity: 0.6;
 }
-.fulfill .ft {
-  font-size: 15px;
-  color: var(--muted);
-  font-weight: 500;
+.rh-bellwrap {
+  position: relative;
 }
-.fulfill .ft b {
-  color: var(--text);
-  font-weight: 700;
-}
-.fulfill .fc {
-  margin-left: auto;
-  color: var(--faint);
-  display: flex;
+.rh-bell-dot {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
+  background: #ff4d3d;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
 }
 
-/* ---------- metric tiles ---------- */
-.tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+/* ---------- title row + Try Gold ---------- */
+.rh-headrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  margin: 12px 16px 0;
+  padding: 2px 20px 0;
 }
-.tile {
-  background: var(--card);
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  padding: 13px 14px 10px;
-}
-.app[data-theme="dark"] .tile {
-  box-shadow: none;
-  border: 1px solid var(--card-border);
-}
-.tile .tl {
-  font-size: 13px;
-  color: var(--label);
-  font-weight: 500;
+.rh-section-title {
   margin: 0;
-}
-.tile .tv {
-  font-size: 21px;
-  font-weight: 750;
+  font-size: 33px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.05;
   color: var(--text);
-  margin: 5px 0 0;
-  font-variant-numeric: tabular-nums;
 }
-.tile .td {
+.rh-gold {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 12.5px;
-  font-weight: 650;
-  margin-top: 3px;
+  gap: 6px;
+  background: var(--gold);
+  color: #1c1304;
+  border: none;
+  border-radius: 22px;
+  padding: 10px 17px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+.rh-gold svg {
+  color: #1c1304;
+}
+.rh-gold:active {
+  filter: brightness(0.95);
+}
+
+/* ---------- portfolio value + change line ---------- */
+.rh-value {
+  padding: 3px 20px 0;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.04;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.tile .td.pos {
-  color: var(--pos);
-}
-.tile .td.neg {
-  color: var(--neg);
-}
-.spark {
-  margin-top: 7px;
-}
-
-/* section heading */
-.sec-h {
-  margin: 18px 16px 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
-/* ---------- bottom nav ---------- */
-.nav {
-  flex: 0 0 auto;
+.rh-change {
   display: flex;
-  background: var(--nav-bg);
-  border-top: 1px solid var(--nav-border);
-  padding-top: 6px;
-}
-.nav-item {
-  flex: 1;
-  background: transparent;
-  border: none;
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3px;
-  color: var(--nav-inactive);
-  cursor: pointer;
-  padding: 2px 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px 0;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.nav-item.active {
-  color: var(--nav-active);
+.rh-chg-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.3s ease;
 }
-.nav-item span {
-  font-size: 10.5px;
+.rh-chg-main .rh-arrow {
+  font-size: 11px;
+  line-height: 1;
+}
+.rh-chg-main.up {
+  color: var(--green);
+}
+.rh-chg-main.down {
+  color: var(--red);
+}
+.rh-chg-period {
+  color: var(--text);
   font-weight: 600;
 }
-.home-indicator {
-  height: 22px;
+
+/* ---------- chart ---------- */
+.rh-chart {
+  width: 100%;
+  position: relative;
+  margin-top: 10px;
+  touch-action: none; /* don't let the page scroll while scrubbing */
+  cursor: crosshair;
+  user-select: none;
+}
+.rh-hair {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+/* dotted "previous close" reference line across the chart */
+.rh-chart-base {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 1.5 4;
+  opacity: 0.3;
+}
+/* left→right reveal whenever the chart group remounts (period switch) */
+.rh-wipe {
+  animation: rhWipe 0.34s ease both;
+}
+@keyframes rhWipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* ---------- time-period selector + gear ---------- */
+.rh-periods {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 16px 12px 0;
+  scrollbar-width: none;
+}
+.rh-periods::-webkit-scrollbar {
+  display: none;
+}
+.rh-period {
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  border: none;
+  background: transparent;
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s;
+}
+.rh-period.active {
+  background: var(--green);
+  color: #07140a;
+}
+.rh-gear {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 7px 4px 7px 8px;
+  background: transparent;
+  border: none;
+  color: var(--green);
+  display: flex;
+  cursor: pointer;
+}
+
+.rh-divline {
+  height: 1px;
+  background: var(--border);
+  margin: 16px 20px 0;
+}
+
+/* ---------- buying power ---------- */
+.rh-buying {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+}
+.rh-buying:active {
+  background: var(--press);
+}
+.rh-buying-label {
+  font-size: 17px;
+  font-weight: 600;
+}
+.rh-buying-val {
+  margin-left: auto;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rh-buying svg {
+  color: var(--muted);
+}
+
+/* ---------- watchlist ---------- */
+.rh-stocks-head {
+  display: flex;
+  align-items: center;
+  padding: 20px 20px 10px;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+}
+.rh-stocks-head span {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: var(--text);
+}
+
+.rh-stocks {
+  padding: 0 12px;
+}
+.rh-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 8px;
+  background: transparent;
+  border: none;
+  border-radius: 14px;
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.rh-row:active {
+  background: var(--surface);
+}
+.rh-row-id {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 0 0 auto;
+  min-width: 60px;
+}
+.rh-ticker {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+.rh-shares {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+/* sparkline fills the middle space */
+.rh-row-spark {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--nav-bg);
 }
-.home-indicator i {
-  width: 134px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--text);
-  opacity: 0.85;
+.rh-spark-base {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 1.5 3;
+  opacity: 0.45;
+}
+/* the price sits inside a filled green/red box */
+.rh-price-box {
+  flex: 0 0 auto;
+  min-width: 86px;
+  text-align: center;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rh-price-box.up {
+  background: var(--green);
+  color: #07140a;
+}
+.rh-price-box.down {
+  background: var(--red);
+  color: #ffffff;
 }
 
-/* ---------- settings sheet ---------- */
-/* The customize sheet is opened from the "More" (3-dots) bottom-nav item,
-   which is an authentic part of the Shopify home screen. */
-.sheet-overlay {
+.rh-foot {
+  text-align: center;
+  font-size: 11px;
+  color: var(--faint);
+  padding: 20px 20px 8px;
+}
+
+/* ---------- icon-only bottom nav ---------- */
+.rh-nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+  padding: 10px 0 4px;
+}
+.rh-nav-item {
+  flex: 1;
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nav-inactive);
+  cursor: pointer;
+  padding: 4px 0;
+}
+.rh-nav-item.active {
+  color: var(--text);
+}
+
+/* ---------- customization sheet ---------- */
+.rh-sheet-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  z-index: 70;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 80;
   display: flex;
   align-items: flex-end;
-  animation: fade 0.18s ease;
+  animation: rhFade 0.18s ease;
 }
-@keyframes fade {
+@keyframes rhFade {
   from {
     opacity: 0;
   }
 }
-.sheet {
+.rh-sheet {
   width: 100%;
-  max-height: 82%;
+  max-height: 88%;
   overflow-y: auto;
   background: var(--bg);
-  border-radius: 20px 20px 0 0;
-  padding: 8px 18px 26px;
-  animation: slideup 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  border-radius: 22px 22px 0 0;
+  border-top: 1px solid var(--border);
+  padding: 8px 18px calc(26px + env(safe-area-inset-bottom, 0px));
+  animation: rhSlide 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-@keyframes slideup {
+.rh-sheet::-webkit-scrollbar {
+  width: 0;
+}
+@keyframes rhSlide {
   from {
     transform: translateY(100%);
   }
 }
-.sheet-grab {
+.rh-grab {
   width: 40px;
   height: 4px;
   border-radius: 2px;
   background: var(--faint);
-  opacity: 0.5;
-  margin: 6px auto 14px;
+  margin: 6px auto 12px;
 }
-.sheet h3 {
-  margin: 0 0 2px;
-  font-size: 18px;
+.rh-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.rh-sheet-head h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
   color: var(--text);
 }
-.sheet .sub {
-  margin: 0 0 16px;
-  font-size: 13px;
+.rh-sheet-close {
+  background: var(--surface);
+  border: none;
   color: var(--muted);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
-.field {
+.rh-field {
   margin-bottom: 14px;
+  min-width: 0;
 }
-.field > label {
+.rh-field > label {
   display: block;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--muted);
   margin-bottom: 6px;
 }
-.field input[type="text"],
-.field input[type="number"],
-.field select {
+.rh-field input,
+.rh-field select {
   width: 100%;
   font-size: 15px;
   font-family: inherit;
   color: var(--text);
-  background: var(--card);
-  border: 1px solid var(--card-border);
+  background: var(--field-bg);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 11px 12px;
   outline: none;
 }
-.field input:focus,
-.field select:focus {
+.rh-field input:focus,
+.rh-field select:focus {
   border-color: var(--green);
 }
-.row2 {
+/* computed, non-editable value (e.g. Investing value = sum of holdings) */
+.rh-readonly {
+  width: 100%;
+  font-size: 15px;
+  color: var(--muted);
+  background: var(--field-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rh-hint {
+  margin: -4px 0 14px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--faint);
+}
+.rh-row2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.seg-toggle {
+.rh-toggle {
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
 }
-.seg-toggle button {
+.rh-toggle button {
   flex: 1;
-  min-width: 70px;
-  padding: 9px;
+  padding: 10px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   font-family: inherit;
   border-radius: 10px;
-  border: 1px solid var(--card-border);
-  background: var(--card);
+  border: 1px solid var(--border);
+  background: var(--field-bg);
   color: var(--muted);
   cursor: pointer;
 }
-.seg-toggle button.on {
+.rh-toggle button.on {
   background: var(--green);
   border-color: var(--green);
+  color: #07140a;
+}
+.rh-toggle button.on.danger {
+  background: var(--red);
+  border-color: var(--red);
   color: #fff;
 }
-.sheet-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 8px;
-}
-.sheet-actions button {
-  flex: 1;
-  padding: 12px;
-  font-size: 14px;
+.rh-shuffle {
+  width: 100%;
+  padding: 10px;
+  font-size: 13px;
   font-weight: 700;
   font-family: inherit;
-  border-radius: 11px;
-  cursor: pointer;
-  border: 1px solid var(--card-border);
-  background: var(--card);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--field-bg);
   color: var(--text);
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
 }
-.sheet-actions button.primary {
-  background: var(--green);
-  border-color: var(--green);
-  color: #fff;
-}
-.sheet-close {
-  position: sticky;
-  top: 0;
-  float: right;
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 4px;
+.rh-shuffle:active {
+  transform: translateY(1px);
 }
 
-/* ---------- Shopify sale heads-up notification ---------- */
-.push {
-  position: absolute;
-  top: 52px; /* clear the 44px status bar + notch so the whole card is visible */
-  left: 9px;
-  right: 9px;
-  z-index: 90;
-  display: flex;
-  gap: 11px;
-  align-items: flex-start;
-  padding: 11px 13px 12px;
-  border-radius: 24px;
-  background: #ffffff;
-  color: #1a1a1a;
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.26), 0 3px 8px rgba(0, 0, 0, 0.12);
-  border: 1px solid rgba(0, 0, 0, 0.04);
-  cursor: pointer;
-  transform-origin: top center;
-  animation: pushIn 0.46s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@keyframes pushIn {
-  from {
-    transform: translateY(-135%) scale(0.96);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-}
-.push-ic {
-  flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
-  display: flex;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
-}
-.push-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding-top: 1px;
-}
-.push-head {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  line-height: 1;
-  margin-bottom: 3px;
-}
-.push-app {
-  font-weight: 700;
-  color: #5e8e3e;
-  letter-spacing: 0.2px;
-}
-.push-sep,
-.push-time {
-  color: #9298a0;
-  font-weight: 500;
-}
-.push-title {
-  font-size: 14px;
-  font-weight: 750;
-  line-height: 1.25;
-  color: #1a1a1a;
-}
-.push-body {
-  font-size: 13px;
-  color: #50565d;
-  margin-top: 1px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.app[data-theme="dark"] .push {
-  background: #2a2d34;
-  color: #f3f4f6;
-  border-color: rgba(255, 255, 255, 0.06);
-}
-.app[data-theme="dark"] .push-title {
-  color: #f3f4f6;
-}
-.app[data-theme="dark"] .push-app {
-  color: #9bd47e;
-}
-.app[data-theme="dark"] .push-body {
-  color: #c7ccd3;
-}
-.app[data-theme="dark"] .push-sep,
-.app[data-theme="dark"] .push-time {
-  color: #9aa0a8;
-}
-
-/* ---------- sale controls in the sheet ---------- */
-.sale-divider {
+.rh-divider {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 6px 0 14px;
+  margin: 8px 0 14px;
   color: var(--faint);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.6px;
 }
-.sale-divider::before,
-.sale-divider::after {
+.rh-divider::before,
+.rh-divider::after {
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--divider);
-}
-.trigger-sale-btn {
-  width: 100%;
-  margin-bottom: 14px;
-  padding: 13px;
-  font-size: 14.5px;
-  font-weight: 750;
-  font-family: inherit;
-  border-radius: 12px;
-  border: none;
-  background: linear-gradient(135deg, #95bf47 0%, #5e8e3e 100%);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  cursor: pointer;
-  box-shadow: 0 6px 16px rgba(94, 142, 62, 0.35);
-}
-.trigger-sale-btn:active {
-  transform: translateY(1px);
+  background: var(--border);
 }
 
-/* ---------- sale-amount preset editor ---------- */
-.preset-editor {
-  margin-bottom: 14px;
-}
-.preset-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.preset-head > span:first-child {
-  font-size: 12.5px;
-  font-weight: 650;
-  color: var(--muted);
-}
-.preset-hint {
-  font-size: 11px;
-  color: var(--faint);
-}
-.preset-cols {
+.rh-stock-cols,
+.rh-stock-edit {
   display: grid;
-  grid-template-columns: 1fr 96px 34px;
-  gap: 10px;
-  margin-bottom: 4px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 30px;
+  gap: 7px;
+  align-items: center;
 }
-.preset-cols label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--faint);
+.rh-stock-cols {
+  margin-bottom: 6px;
+}
+.rh-stock-cols label {
+  font-size: 10px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;
+  color: var(--faint);
 }
-.preset-row {
-  display: grid;
-  grid-template-columns: 1fr 96px 34px;
-  gap: 10px;
-  align-items: center;
+.rh-stock-edit {
   margin-bottom: 8px;
 }
-.preset-amount {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.preset-cur {
-  position: absolute;
-  left: 12px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--muted);
-  pointer-events: none;
-}
-.preset-amount input {
+.rh-stock-edit input {
   width: 100%;
-  font-size: 15px;
+  font-size: 13px;
   font-family: inherit;
   color: var(--text);
-  background: var(--card);
-  border: 1px solid var(--card-border);
-  border-radius: 10px;
-  padding: 11px 12px 11px 26px;
+  background: var(--field-bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 8px;
   outline: none;
+  min-width: 0;
 }
-.preset-items {
-  width: 100%;
-  font-size: 15px;
-  font-family: inherit;
-  color: var(--text);
-  background: var(--card);
-  border: 1px solid var(--card-border);
-  border-radius: 10px;
-  padding: 11px 12px;
-  outline: none;
-  text-align: center;
-}
-.preset-amount input:focus,
-.preset-items:focus {
+.rh-stock-edit input:focus {
   border-color: var(--green);
 }
-.preset-del {
-  display: inline-flex;
+.rh-stock-del {
+  width: 30px;
+  height: 34px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 38px;
-  border: 1px solid var(--card-border);
-  background: var(--card);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--field-bg);
+  border-radius: 9px;
   color: var(--muted);
   cursor: pointer;
   padding: 0;
 }
-.preset-del:disabled {
+.rh-stock-del:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
-.preset-del svg {
-  width: 15px;
-  height: 15px;
-}
-.preset-add {
+.rh-stock-add {
   width: 100%;
-  margin-top: 2px;
-  padding: 10px;
+  margin-top: 4px;
+  padding: 11px;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 700;
   font-family: inherit;
   color: var(--green);
   background: transparent;
-  border: 1px dashed var(--card-border);
+  border: 1px dashed var(--border);
   border-radius: 10px;
   cursor: pointer;
 }
-.preset-add:active {
+.rh-stock-add:active {
   transform: translateY(1px);
+}
+
+.rh-sheet-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+.rh-sheet-actions button {
+  flex: 1;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--field-bg);
+  color: var(--text);
+}
+.rh-sheet-actions button.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #07140a;
 }
